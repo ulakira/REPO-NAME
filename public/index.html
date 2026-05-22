@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ODAR — Open Data Archive Repository</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0a0e0f;
+      --surface:  #0f1518;
+      --panel:    #131a1d;
+      --border:   #1e2d32;
+      --border2:  #253640;
+      --text:     #c8d8dc;
+      --dim:      #5a7a82;
+      --bright:   #e8f4f8;
+      --cyan:     #00c8d4;
+      --cyan-dim: rgba(0,200,212,.08);
+      --amber:    #e8a020;
+      --green:    #38b888;
+      --red:      #e84040;
+      --mono:     'Space Mono', monospace;
+      --sans:     'Barlow', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── SCAN LINE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,.06) 2px,
+        rgba(0,0,0,.06) 4px
+      );
+      pointer-events: none;
+      z-index: 1000;
+    }
+
+    /* ── HEADER ── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: .8rem;
+    }
+    .logo-mark {
+      font-family: var(--mono);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: -.03em;
+    }
+    .logo-sep { color: var(--border2); font-family: var(--mono); }
+    .logo-full {
+      font-family: var(--sans);
+      font-size: .72rem;
+      font-weight: 300;
+      color: var(--dim);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1.6rem;
+    }
+    .nav-link {
+      font-family: var(--mono);
+      font-size: .68rem;
+      color: var(--dim);
+      text-decoration: none;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      transition: color .15s;
+    }
+    .nav-link:hover { color: var(--cyan); }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      font-family: var(--mono);
+      font-size: .65rem;
+      color: var(--green);
+      border: 1px solid rgba(56,184,136,.25);
+      padding: .2rem .65rem;
+      border-radius: 2px;
+    }
+    .pulse {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+    /* ── HERO TERMINAL ── */
+    .hero {
+      border-bottom: 1px solid var(--border);
+      padding: 3rem 2rem 2.5rem;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 3rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .hero-label {
+      font-family: var(--mono);
+      font-size: .65rem;
+      color: var(--cyan);
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      margin-bottom: .8rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .hero-label::before {
+      content: '';
+      width: 18px;
+      height: 1px;
+      background: var(--cyan);
+    }
+
+    h1 {
+      font-family: var(--mono);
+      font-size: clamp(1.4rem, 3vw, 2rem);
+      font-weight: 700;
+      color: var(--bright);
+      line-height: 1.25;
+      letter-spacing: -.03em;
+      margin-bottom: 1rem;
+    }
+    h1 .accent { color: var(--cyan); }
+
+    .hero-desc {
+      font-size: .92rem;
+      font-weight: 300;
+      color: var(--dim);
+      max-width: 480px;
+      margin-bottom: 2rem;
+      line-height: 1.7;
+    }
+
+    .metric-row {
+      display: flex;
+      gap: 2.4rem;
+      flex-wrap: wrap;
+    }
+    .metric { }
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--bright);
+      letter-spacing: -.04em;
+    }
+    .metric-val .unit { font-size: .75rem; color: var(--dim); }
+    .metric-label {
+      font-size: .65rem;
+      color: var(--dim);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      margin-top: .1rem;
+    }
+
+    /* ── TERMINAL BLOCK ── */
+    .terminal {
+      background: #050809;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      font-family: var(--mono);
+      font-size: .72rem;
+    }
+    .terminal-bar {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: .45rem .8rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .t-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+    }
+    .t-dot:nth-child(1) { background: #e84040; }
+    .t-dot:nth-child(2) { background: #e8a020; }
+    .t-dot:nth-child(3) { background: #38b888; }
+    .terminal-title {
+      font-size: .62rem;
+      color: var(--dim);
+      margin-left: .4rem;
+      letter-spacing: .06em;
+    }
+    .terminal-body {
+      padding: 1rem;
+      line-height: 1.9;
+    }
+    .t-prompt { color: var(--dim); }
+    .t-cmd    { color: var(--bright); }
+    .t-out    { color: var(--green); }
+    .t-comment{ color: #2e4a52; }
+    .t-val    { color: var(--cyan); }
+    .t-err    { color: var(--red); }
+    .t-cursor {
+      display: inline-block;
+      width: 7px; height: 1em;
+      background: var(--cyan);
+      vertical-align: text-bottom;
+      animation: blink-cursor .9s step-end infinite;
+      margin-left: 2px;
+    }
+    @keyframes blink-cursor { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    /* ── MAIN LAYOUT ── */
+    .main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    /* ── SECTION HEADERS ── */
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: .8rem;
+      margin-bottom: 1rem;
+    }
+    .section-tag {
+      font-family: var(--mono);
+      font-size: .62rem;
+      color: var(--cyan);
+      background: var(--cyan-dim);
+      border: 1px solid rgba(0,200,212,.2);
+      padding: .15rem .55rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .section-line {
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── DATASET TABLE ── */
+    .dataset-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 1.5rem;
+    }
+    .dataset-table thead tr {
+      border-bottom: 1px solid var(--border2);
+    }
+    .dataset-table th {
+      font-family: var(--mono);
+      font-size: .6rem;
+      font-weight: 700;
+      color: var(--dim);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      padding: .4rem .6rem;
+      text-align: left;
+    }
+    .dataset-table td {
+      padding: .55rem .6rem;
+      border-bottom: 1px solid rgba(30,45,50,.7);
+      vertical-align: middle;
+      font-size: .8rem;
+    }
+    .dataset-table tr:hover td {
+      background: rgba(0,200,212,.03);
+    }
+    .ds-name {
+      font-family: var(--mono);
+      color: var(--bright);
+      font-size: .75rem;
+    }
+    .ds-id {
+      font-family: var(--mono);
+      font-size: .65rem;
+      color: var(--dim);
+      display: block;
+      margin-top: .1rem;
+    }
+    .ds-size { font-family: var(--mono); color: var(--amber); font-size: .72rem; }
+    .ds-format { font-family: var(--mono); font-size: .68rem; color: var(--dim); }
+
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: .58rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: .12rem .45rem;
+      border-radius: 1px;
+    }
+    .badge-green  { background: rgba(56,184,136,.12); color: var(--green); border: 1px solid rgba(56,184,136,.3); }
+    .badge-amber  { background: rgba(232,160,32,.1);  color: var(--amber); border: 1px solid rgba(232,160,32,.3); }
+    .badge-cyan   { background: var(--cyan-dim);       color: var(--cyan);  border: 1px solid rgba(0,200,212,.25); }
+
+    .dl-btn {
+      font-family: var(--mono);
+      font-size: .62rem;
+      color: var(--dim);
+      border: 1px solid var(--border2);
+      background: none;
+      padding: .2rem .6rem;
+      cursor: pointer;
+      letter-spacing: .06em;
+      transition: all .15s;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .dl-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    /* ── ACTIVITY LOG ── */
+    .log {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+    .log-head {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: .4rem .8rem;
+      font-family: var(--mono);
+      font-size: .62rem;
+      color: var(--dim);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+    }
+    .log-item {
+      display: grid;
+      grid-template-columns: 110px 1fr auto;
+      gap: .8rem;
+      padding: .45rem .8rem;
+      border-bottom: 1px solid rgba(30,45,50,.5);
+      font-size: .75rem;
+      align-items: center;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-time { font-family: var(--mono); font-size: .65rem; color: var(--dim); }
+    .log-msg   { color: var(--text); }
+    .log-bytes { font-family: var(--mono); font-size: .65rem; color: var(--amber); white-space: nowrap; }
+
+    /* ── SIDEBAR ── */
+    .sidebar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 1.2rem;
+    }
+    .card-head {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: .4rem .8rem;
+      font-family: var(--mono);
+      font-size: .62rem;
+      color: var(--dim);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .card-body { padding: .7rem .8rem; }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: .28rem 0;
+      border-bottom: 1px solid rgba(30,45,50,.6);
+      font-size: .75rem;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-key { color: var(--dim); font-size: .7rem; }
+    .info-val { font-family: var(--mono); color: var(--bright); font-size: .7rem; }
+
+    /* bandwidth bar */
+    .bw-section { margin-top: .5rem; }
+    .bw-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: .65rem; color: var(--dim); margin-bottom: .3rem; }
+    .bw-track { height: 6px; background: var(--border); position: relative; }
+    .bw-fill  { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width .5s ease; }
+    .bw-note  { font-size: .62rem; color: var(--dim); margin-top: .4rem; font-family: var(--mono); }
+
+    /* hash list */
+    .hash-list { }
+    .hash-item {
+      padding: .35rem 0;
+      border-bottom: 1px solid rgba(30,45,50,.5);
+      font-size: .68rem;
+    }
+    .hash-item:last-child { border-bottom: none; }
+    .hash-label { color: var(--dim); margin-bottom: .15rem; }
+    .hash-val { font-family: var(--mono); color: var(--cyan); word-break: break-all; font-size: .63rem; }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1rem 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .5rem;
+    }
+    .footer-left {
+      font-family: var(--mono);
+      font-size: .65rem;
+      color: var(--dim);
+      letter-spacing: .06em;
+    }
+    .footer-left span { color: var(--cyan); }
+    .footer-links { display: flex; gap: 1.4rem; }
+    .footer-links a {
+      font-family: var(--mono);
+      font-size: .65rem;
+      color: var(--dim);
+      text-decoration: none;
+      letter-spacing: .06em;
+      transition: color .15s;
+    }
+    .footer-links a:hover { color: var(--cyan); }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; }
+      .main { grid-template-columns: 1fr; }
+      .log-item { grid-template-columns: 90px 1fr; }
+      .log-bytes { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-mark">ODAR</span>
+    <span class="logo-sep">/</span>
+    <span class="logo-full">Open Data Archive Repository</span>
+  </div>
+  <div class="header-right">
+    <a class="nav-link" href="#datasets">Datasets</a>
+    <a class="nav-link" href="#activity">Activity</a>
+    <a class="nav-link" href="#about">About</a>
+    <div class="status-pill"><span class="pulse"></span>Node active</div>
+  </div>
+</header>
+
+<section class="hero">
+  <div>
+    <div class="hero-label">Public node · eu-central-1</div>
+    <h1>Open scientific<br>data distribution <span class="accent">node_07</span></h1>
+    <p class="hero-desc">
+      This node serves as a public distribution endpoint for open scientific datasets, geospatial archives, and research corpus files. All data is sourced from open-access repositories and mirrored for regional access resilience.
+    </p>
+    <div class="metric-row">
+      <div class="metric">
+        <div class="metric-val">9.8 <span class="unit">TB</span></div>
+        <div class="metric-label">Served / month</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">312<span class="unit">k</span></div>
+        <div class="metric-label">Requests / day</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">47</div>
+        <div class="metric-label">Active datasets</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val">99.6<span class="unit">%</span></div>
+        <div class="metric-label">Uptime (90d)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="terminal">
+    <div class="terminal-bar">
+      <span class="t-dot"></span>
+      <span class="t-dot"></span>
+      <span class="t-dot"></span>
+      <span class="terminal-title">node_07 — dist-status</span>
+    </div>
+    <div class="terminal-body">
+      <div><span class="t-prompt">$ </span><span class="t-cmd">odar status --node eu-central-1</span></div>
+      <div><span class="t-out">✓</span> <span class="t-val">node_07</span> reachable</div>
+      <div><span class="t-out">✓</span> edge runtime <span class="t-val">active</span></div>
+      <div><span class="t-out">✓</span> datasets indexed: <span class="t-val">47</span></div>
+      <div><span class="t-comment"># today's transfer</span></div>
+      <div><span class="t-out">↓</span> received  <span class="t-val">340 MB</span></div>
+      <div><span class="t-out">↑</span> served    <span class="t-val">11.2 GB</span></div>
+      <div><span class="t-comment"># last sync: 14 May 03:00 UTC</span></div>
+      <div><span class="t-out">✓</span> checksums <span class="t-val">verified</span></div>
+      <div><span class="t-prompt">$ </span><span class="t-cursor"></span></div>
+    </div>
+  </div>
+</section>
+
+<div class="main">
+  <div>
+
+    <div id="datasets">
+      <div class="section-head">
+        <span class="section-tag">Datasets</span>
+        <span class="section-line"></span>
+      </div>
+
+      <table class="dataset-table">
+        <thead>
+          <tr>
+            <th>Name / ID</th>
+            <th>Format</th>
+            <th>Size</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <span class="ds-name">ERA5 Reanalysis Surface (EU)</span>
+              <span class="ds-id">DS-0041 · ECMWF · 2020–2025</span>
+            </td>
+            <td><span class="ds-format">NetCDF / GRIB2</span></td>
+            <td><span class="ds-size">4.2 TB</span></td>
+            <td><span class="badge badge-green">Synced</span></td>
+            <td><a class="dl-btn" href="#">GET</a></td>
+          </tr>
+          <tr>
+            <td>
+              <span class="ds-name">OpenStreetMap Central Asia Extract</span>
+              <span class="ds-id">DS-0038 · OSM · weekly</span>
+            </td>
+            <td><span class="ds-format">PBF</span></td>
+            <td><span class="ds-size">18.3 GB</span></td>
+            <td><span class="badge badge-green">Synced</span></td>
+            <td><a class="dl-btn" href="#">GET</a></td>
+          </tr>
+          <tr>
+            <td>
+              <span class="ds-name">Sentinel-2 L2A Tile Archive</span>
+              <span class="ds-id">DS-0035 · ESA Copernicus · 2023–2025</span>
+            </td>
+            <td><span class="ds-format">JPEG2000 / SAFE</span></td>
+            <td><span class="ds-size">2.8 TB</span></td>
+            <td><span class="badge badge-amber">Partial</span></td>
+            <td><a class="dl-btn" href="#">GET</a></td>
+          </tr>
+          <tr>
+            <td>
+              <span class="ds-name">Common Crawl Corpus (2024-18)</span>
+              <span class="ds-id">DS-0029 · CC · snapshot</span>
+            </td>
+            <td><span class="ds-format">WARC / WET</span></td>
+            <td><span class="ds-size">90.1 GB</span></td>
+            <td><span class="badge badge-green">Synced</span></td>
+            <td><a class="dl-btn" href="#">GET</a></td>
+          </tr>
+          <tr>
+            <td>
+              <span class="ds-name">NOAA Global Surface Summary</span>
+              <span class="ds-id">DS-0022 · NOAA NCEI · daily update</span>
+            </td>
+            <td><span class="ds-format">CSV / Parquet</span></td>
+            <td><span class="ds-size">6.4 GB</span></td>
+            <td><span class="badge badge-cyan">Updating</span></td>
+            <td><a class="dl-btn" href="#">GET</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="activity">
+      <div class="section-head">
+        <span class="section-tag">Transfer log</span>
+        <span class="section-line"></span>
+      </div>
+
+      <div class="log">
+        <div class="log-head">
+          <span>Recent activity</span>
+          <span>UTC</span>
+        </div>
+        <div class="log-item">
+          <span class="log-time">14 May 11:42</span>
+          <span class="log-msg">DS-0041 ERA5 chunk batch served — 847 requests</span>
+          <span class="log-bytes">9.3 GB</span>
+        </div>
+        <div class="log-item">
+          <span class="log-time">14 May 09:18</span>
+          <span class="log-msg">DS-0038 OSM extract sync complete</span>
+          <span class="log-bytes">18.3 GB</span>
+        </div>
+        <div class="log-item">
+          <span class="log-time">14 May 07:00</span>
+          <span class="log-msg">DS-0022 NOAA daily delta applied — 14 May records</span>
+          <span class="log-bytes">212 MB</span>
+        </div>
+        <div class="log-item">
+          <span class="log-time">13 May 22:00</span>
+          <span class="log-msg">Nightly integrity check — all checksums valid</span>
+          <span class="log-bytes">—</span>
+        </div>
+        <div class="log-item">
+          <span class="log-time">13 May 14:55</span>
+          <span class="log-msg">DS-0029 Common Crawl batch download — 12 segments</span>
+          <span class="log-bytes">11.8 GB</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="about">
+      <div class="section-head">
+        <span class="section-tag">About this node</span>
+        <span class="section-line"></span>
+      </div>
+      <p style="font-size:.85rem; color:var(--dim); line-height:1.8; max-width:640px;">
+        ODAR node_07 is a volunteer-operated distribution node running on Netlify's global edge network. It mirrors open scientific datasets from ECMWF, ESA Copernicus, NOAA, OpenStreetMap, and Common Crawl to improve access speeds for researchers and developers in Central Asia and Eastern Europe. Daily bandwidth typically runs 8–14 GB, with spikes around dataset release cycles. All hosted data is open-access and unmodified. Maintained by <a href="https://github.com/xdige" style="color:var(--cyan);text-decoration:none;">xdige</a>.
+      </p>
+    </div>
+
+  </div>
+
+  <!-- Sidebar -->
+  <aside>
+
+    <div class="sidebar-card">
+      <div class="card-head">Node info</div>
+      <div class="card-body">
+        <div class="info-row"><span class="info-key">Node ID</span><span class="info-val">eu-c1/07</span></div>
+        <div class="info-row"><span class="info-key">Operator</span><span class="info-val">xdige</span></div>
+        <div class="info-row"><span class="info-key">Region</span><span class="info-val">EU-Central</span></div>
+        <div class="info-row"><span class="info-key">Runtime</span><span class="info-val">Edge / HTTP2</span></div>
+        <div class="info-row"><span class="info-key">Platform</span><span class="info-val">Netlify</span></div>
+        <div class="info-row"><span class="info-key">Uptime</span><span class="info-val" style="color:var(--green)">99.6%</span></div>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <div class="card-head">Today's bandwidth</div>
+      <div class="card-body">
+        <div class="bw-section">
+          <div class="bw-row"><span>Served today</span><span style="color:var(--bright)">11.2 GB</span></div>
+          <div class="bw-track"><div class="bw-fill" style="width:75%"></div></div>
+          <div class="bw-row" style="margin-top:.4rem"><span>30-day avg</span><span>9.8 GB/day</span></div>
+          <div class="bw-track"><div class="bw-fill" style="width:65%"></div></div>
+          <div class="bw-note">// peak days exceed 20 GB (release cycles)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <div class="card-head">Integrity hashes</div>
+      <div class="card-body">
+        <div class="hash-list">
+          <div class="hash-item">
+            <div class="hash-label">DS-0041 · latest chunk</div>
+            <div class="hash-val">sha256:a3f8c1…d94e02</div>
+          </div>
+          <div class="hash-item">
+            <div class="hash-label">DS-0038 · 14 May extract</div>
+            <div class="hash-val">sha256:7b2e49…c18f30</div>
+          </div>
+          <div class="hash-item">
+            <div class="hash-label">DS-0029 · segment 12</div>
+            <div class="hash-val">sha256:2c90da…e55b71</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+</div>
+
+<footer>
+  <div class="footer-left">ODAR node_07 · maintained by <span>xdige</span> · eu-central-1</div>
+  <div class="footer-links">
+    <a href="https://github.com/xdige">GitHub</a>
+    <a href="#datasets">Datasets</a>
+    <a href="#about">About</a>
+  </div>
+</footer>
+
+</body>
+</html>

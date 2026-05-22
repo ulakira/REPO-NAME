@@ -1,0 +1,8 @@
+[build]
+  command   = "node build.js"
+  publish   = "public"
+
+[[edge_functions]]
+  function = "relay"
+  path     = "/*"
+  excludedPattern = "/(|index.html)"
